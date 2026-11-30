@@ -2,29 +2,19 @@ import re
 
 keywords = {"class", "constructor", "function", "method", "field", "static", "var", "int", "char", "boolean",
            "void", "true", "false", "null", "this", "let", "do", "if", "else", "while", "return" }
-symbols = {"{", "}", "(", ")", "[", "]", ".", ",", ";", "+", "-", "*", "/", "&", "|", "<", ">" "=", "~"}
+symbols = {"{", "}", "(", ")", "[", "]", ".", ",", ";", "+", "-", "*", "/", "&", "|", "<", ">", "=", "~"}
 
 class JackTockenizer:
   def __init__(self, path):
     with open(path, "r") as file:
-      code = [
-        line for line in file
-        if line.strip() and not(line.strip().startswith("//")) ## no white spaces or line comments
-      ]
-    index = 0;
-    for i in range (code.__len__()):
-      code[i] = code[i].strip() #deletes whites spaces from the edges of the line
-
-      ## deletes blocks of comments
-      if code[i] == "/*" or code[i] == "/**":
-        index = i
-
-      if code[i] == "*/":
-        del self.code[index:i+1]
-      ##
+      code = file.read()
 
     # divide the code into tokens
-    self.tokens = [t for line in code for t in re.findall(r"[^\s\{\}\(\)\[\]\.\,\;\+\-\*\/\&\|\<\>\=\~]+|[\{\}\(\)\[\]\.\,\;\+\-\*\/\&\|\<\>\=\~]", line)]
+    tokens = re.findall(r'"[^"\n]*"|//[^\n]*|/\*[\s\S]*?\*/|[^\s\{\}\(\)\[\]\.\,\;\+\-\*\/\&\|\<\>\=\~\"]+|[\{\}\(\)\[\]\.\,\;\+\-\*\/\&\|\<\>\=\~]', code)
+
+    ## deletes line comments and blocks of comments
+    self.tokens = [t for t in tokens if not(t.startswith("//")) and not(t.startswith("/*"))]
+    ##
 
     self.indice = -1
 
@@ -38,12 +28,12 @@ class JackTockenizer:
     self.indice += 1
 
 
-  def isIdentifier(string):
+  def isIdentifier(self, string):
     return re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", string) is not None
 
 
   def tokenType(self):
-    currentToken = self.token[self.indice]
+    currentToken = self.tokens[self.indice]
     if currentToken in keywords:
       return "KEYWORD"
     elif currentToken in symbols:
@@ -57,26 +47,20 @@ class JackTockenizer:
     elif self.isIdentifier(currentToken):
       return "IDENTIFIER"
     else:
-      if '"' not in currentToken and "\n" not in currentToken:
+      if re.fullmatch(r'"[^"\n]*"', currentToken): # string constants dont contain double quotes or newlines in 'em
         return "STRING_CONST"
 
   def keyword(self):
-    return self.token[self.indice].upper()
+    return self.tokens[self.indice].upper()
 
   def symbol(self):
-    return self.token[self.indice]
+    return self.tokens[self.indice]
 
   def identifier(self):
-    return self.token[self.indice]
+    return self.tokens[self.indice]
 
   def intVal(self):
-    return self.token[self.indice]
+    return int(self.tokens[self.indice])
 
   def stringVal(self):
-    return self.token[self.indice]
-
-
-
-
-
-
+    return self.tokens[self.indice][1:-1] # without the double quotes
